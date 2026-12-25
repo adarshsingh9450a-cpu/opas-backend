@@ -713,7 +713,7 @@ app.post('/api/clients/bulk', verifyToken, async (req, res) => {
                          THEN (clients.data->>'lastUpdated')::bigint ELSE 0 END
                 ) <= (
                     CASE WHEN (EXCLUDED.data->>'lastUpdated') ~ '^[0-9]+$'
-                         THEN (EXCLUDED.data->>'lastUpdated')::bigint ELSE 9999999999999 END
+                         THEN (EXCLUDED.data->>'lastUpdated')::bigint ELSE 0 END
                 )
             `;
             await client.query(bulkQuery, [mobiles, dataJsons]);
