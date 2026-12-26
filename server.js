@@ -174,6 +174,7 @@ function mergeSystemSettings(existing, incoming, user, staffBranch) {
             branchStats: mergeBranchStats(base.branchStats, inc.branchStats, null),
             cashbook: mergeCashbook(base.cashbook, inc.cashbook, null),
             leaves: mergeLeaves(base.leaves, inc.leaves, true, user.username),
+            targetHistory: mergeTargetHistory(base.targetHistory, inc.targetHistory, true, null),
             growthPlan: mergedGp,
             lastUpdated: Date.now()
         };
@@ -208,8 +209,21 @@ function mergeSystemSettings(existing, incoming, user, staffBranch) {
         branchStats: mergeBranchStats(base.branchStats, inc.branchStats, staffBranch || null),
         cashbook: mergeCashbook(base.cashbook, inc.cashbook, staffBranch || null),
         leaves: mergeLeaves(base.leaves, inc.leaves, false, user.username),
+        targetHistory: mergeTargetHistory(base.targetHistory, inc.targetHistory, false, staffBranch || null),
         lastUpdated: Date.now()
     };
+}
+
+function mergeTargetHistory(existingArr, incomingArr, isHead, allowedBranch) {
+    const map = new Map();
+    (Array.isArray(existingArr) ? existingArr : []).forEach(h => { if (h && h.id) map.set(h.id, h); });
+    (Array.isArray(incomingArr) ? incomingArr : []).forEach(h => {
+        if (!h || !h.id) return;
+        if (!isHead && allowedBranch && (h.branch || '').trim().toLowerCase() !== allowedBranch.trim().toLowerCase()) return;
+        const prev = map.get(h.id);
+        if (!prev || (Number(h.updatedAt) || 0) >= (Number(prev.updatedAt) || 0)) map.set(h.id, h);
+    });
+    return Array.from(map.values()).sort((a, b) => (b.completedTimestamp || 0) - (a.completedTimestamp || 0));
 }
 
 async function resolveStaffBranch(clientOrPool, username) {
